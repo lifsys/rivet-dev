@@ -103,4 +103,4 @@ The control plane target is the engine role from `components/rivet`. There is no
 
 The worker pool is real processes. Each one calls `registry.start()` and needs outbound access only. Public docs call each process a node. Add processes to add capacity. When one stops, its actors sleep and wake on another process in the pool.
 
-The observability target is where you send traces and metrics. OpenTelemetry for actors and workflows is published product behavior. A self-hosted collector, dashboard, or metric pipeline is not a file in this repo, so the box stays a target. Point it at the same integration note rather than at a compose filename.
+The observability target is where you send traces and metrics. The collector config is [examples/otel-collector](../examples/otel-collector/config.yaml). Workers and the control plane export to it as [observability](../integration/observability.md) describes. A dashboard behind that collector is still yours. Object storage in this drawing is one bucket per environment, specified in [object storage](../integration/object-storage.md).

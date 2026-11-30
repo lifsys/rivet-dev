@@ -10,6 +10,10 @@ map:
 	@echo "Architecture: docs/architecture/system.md"
 	@echo "Drawings:     docs/architecture/drawings.md"
 	@echo "Integrate:    docs/integration/interoperability.md"
+	@echo "Buckets:      docs/integration/object-storage.md"
+	@echo "Collector:    examples/otel-collector"
+	@echo "OpenOrange:   components/open-orange"
+	@echo "Swift:        components/rivetkit-swift"
 
 # Actor platform. Requires Node 20+ and pnpm 10.13.1.
 rivet-test:

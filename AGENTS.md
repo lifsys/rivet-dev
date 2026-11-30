@@ -41,6 +41,11 @@ You may not:
 | `components/rivet-durable-streams` | Stream protocol server on port 8787 | `just test` from that directory |
 | `components/foundationdb` | The database | Its own C++ build. Not required to boot actors |
 | `components/skills` | Generated skills | Do not build by hand |
+| `components/open-orange` | Existing Cloudflare Workers. CLI `orange` | pnpm 10.34.9, Node 22. `pnpm test` in that directory |
+| `components/rivetkit-swift` | Swift package `RivetKitClient` | `swift test` in that directory. The orchestrator copy is `components/rivet/rivetkit-swift` and is a different commit |
+| `components/deploy-action` | Rivet v3 cluster deploy action | Composite action. Read its README before changing a workflow |
+| `components/preview-namespace-action` | Vercel preview namespaces | Composite action. It does not create object-storage buckets |
+| `components/deploy-to-bucket` | Static site publish to R2 | Composite action. `dist/` is the published script. That bucket is not `object_storage.primary` |
 
 There is no root install that compiles all of the above. A root `justfile` only points at the documents and the per-component entry points.
 

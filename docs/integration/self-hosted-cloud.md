@@ -59,13 +59,13 @@ Bring the pieces up in this order.
 4. Create one pool named `default` in that namespace. `RIVET_POOL` defaults to `default`. The pool must exist before a worker connects.
 5. Deploy workers with `RIVET_ENDPOINT` set to `https://namespace:token@host`. Set `RIVET_NODE_VERSION` to an integer and increase it on each worker deploy. New and waking actors are placed on the newest version that still has a connected worker. Raising the integer does not upgrade the control plane, and it does not upgrade any database outside Rivet.
 6. Point clients at the control plane with scoped tokens. Keep the admin token on the control plane and on the workers that register. Do not give that token to a browser.
-7. Observe the system with OpenTelemetry. Rivet instruments actor actions, HTTP handlers, actor-to-actor calls, SQLite operations, and scheduled actions. Ship those spans to the collector you already run.
+7. Observe the system with OpenTelemetry. Rivet instruments actor actions, HTTP handlers, actor-to-actor calls, SQLite operations, and scheduled actions. Run the collector in [examples/otel-collector](../../examples/otel-collector) beside the workers. The wiring is [observability.md](observability.md).
 
 Upgrade a self-hosted control plane before you upgrade RivetKit. A newer SDK can depend on protocol changes an older control plane cannot read.
 
 ## OpenOrange, when the program is already a Worker
 
-OpenOrange is the repository `rivet-dev/open-orange`. It is not imported into this monorepo unless it is added later. It runs an existing Cloudflare Workers program, including Durable Objects, unchanged on AWS, GCP, Azure, or your own servers. The landscape note in the handbook says its storage story uses the same S3-backed actor system.
+OpenOrange is imported at [components/open-orange](../../components/open-orange). It runs an existing Cloudflare Workers program, including Durable Objects, unchanged on AWS, GCP, Azure, or your own servers. The landscape note in the handbook says its storage story uses the same S3-backed actor system. Its bucket is still `object_storage` for that product. It is not the per-environment application bucket in [object-storage.md](object-storage.md).
 
 Recommend OpenOrange when the program is already a Cloudflare Worker and the goal is to run that program on your cloud without a rewrite. New programs should be actors. Write them against [components/rivet](../../components/rivet) and run them as workers that call `registry.start()`. Do not start a new program as a Worker so that OpenOrange can host it.
 
@@ -79,7 +79,8 @@ flowchart TB
     clients["Clients with scoped tokens"]
     workers["Worker pool running registry.start"]
     plane["Control plane with an explicit admin token"]
-    objects["Object storage: S3, GCS, or Azure"]
+    objects["Object storage: one bucket per environment"]
+    orange["OpenOrange for an existing Worker"]
     clients --> plane
     workers -->|"outbound only, no inbound actor port"| plane
     plane -->|"offloaded actor data"| objects
@@ -87,11 +88,9 @@ flowchart TB
   subgraph missing ["Not published in this tree"]
     compose["self-host Compose file and Kubernetes manifests"]
     alchemy["Alchemy program from the 2026-11-24 changelog"]
-    orange["OpenOrange from rivet-dev/open-orange"]
   end
   compose -.-> plane
   alchemy -.-> plane
-  orange -.-> workers
 ```
 
-The dashed edges are not a wiring diagram. They mark which unpublished box is about which published role. The Compose path and the Kubernetes guides would have described how to run the control plane, and they are absent. The Alchemy box is the 2026-11-24 announcement, not a program checked into this monorepo. OpenOrange is a neighboring component for an existing Cloudflare Workers program, and it is not imported unless it is added later. `docker-build` can produce `rivetdev/engine:local`. It is a build recipe, not a runtime manifest, so it is not drawn as a fourth unit.
+The dashed edges are not a wiring diagram. They mark which unpublished box is about which published role. The Compose path and the Kubernetes guides would have described how to run the control plane, and they are absent. The Alchemy box is the 2026-11-24 announcement, not a program checked into this monorepo. OpenOrange is [components/open-orange](../../components/open-orange). Use it for an existing Cloudflare Workers program. `docker-build` can produce `rivetdev/engine:local`. It is a build recipe, not a runtime manifest, so it is not drawn as a fourth unit.

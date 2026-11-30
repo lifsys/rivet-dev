@@ -41,7 +41,7 @@ The upstream OpenTelemetry page is the application contract. It instruments acto
 
 Control plane telemetry sources are `components/rivet/engine/packages/telemetry`. That crate is not the application exporter configuration. Do not put tokens or actor rows into span attributes.
 
-`clickhouse-promql-otel-adapter` is a separate repository. It is a PromQL adapter over an OpenTelemetry Collector ClickHouse schema. Actors do not require it. BYOC metric shipping is the upstream page `docs/deploy/byoc/shipping-metrics`, not a second SDK.
+Run the collector in `examples/otel-collector` beside the workers. The wiring is [observability.md](observability.md). `clickhouse-promql-otel-adapter` is a separate repository. It is a PromQL adapter over an OpenTelemetry Collector ClickHouse schema. Actors do not require it. BYOC metric shipping is the upstream page `docs/deploy/byoc/shipping-metrics`, not a second SDK.
 
 ## Object storage
 
@@ -49,7 +49,7 @@ The control plane offloads actor data to S3, GCS, or Azure. Recent actor data is
 
 An agentOS guest may mount an S3-compatible bucket as a filesystem. The example is `components/agentos/examples/quickstart/s3-filesystem`. The host holds the bucket credentials. The guest sees the mount. Do not store the Rivet admin token or the worker token in that bucket.
 
-OpenOrange uses the same S3-backed actor system for existing Workers. It is a different product from an application bucket. Its tree is `components/open-orange`.
+OpenOrange uses the same S3-backed actor system for existing Workers. It is a different product from an application bucket. Its tree is `components/open-orange`. Dev, preview, and prod each get their own control-plane bucket. The rule is [object-storage.md](object-storage.md).
 
 ## Postgres or Turso
 

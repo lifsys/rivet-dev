@@ -13,6 +13,7 @@ This is a Lifsys working tree. The imported directories in `components/` came fr
 | Looking at the runtime and the drawings | [docs/architecture/system.md](docs/architecture/system.md) and [docs/architecture/drawings.md](docs/architecture/drawings.md) |
 | Wiring two systems together | [docs/integration/interoperability.md](docs/integration/interoperability.md) |
 | Adding FoundationDB | [docs/integration/foundationdb.md](docs/integration/foundationdb.md) |
+| Buckets and traces | [docs/integration/object-storage.md](docs/integration/object-storage.md) and [docs/integration/observability.md](docs/integration/observability.md) |
 | Building a self-hosted cloud | [docs/integration/self-hosted-cloud.md](docs/integration/self-hosted-cloud.md) |
 | Starting a new actor system or agent | [docs/templates/new-actor-system.md](docs/templates/new-actor-system.md) and [docs/templates/new-agent.md](docs/templates/new-agent.md) |
 | Reading a small composition | [examples/composed-agent/README.md](examples/composed-agent/README.md) |
@@ -42,6 +43,11 @@ Application code for a new system does not go inside `components/rivet`. That di
 | [components/rivet-durable-streams](components/rivet-durable-streams) | lifsys/rivet-durable-streams | Durable Streams protocol on actors |
 | [components/skills](components/skills) | lifsys/skills | Generated skills. Edit the owning docs, not these files |
 | [components/foundationdb](components/foundationdb) | lifsys/foundationdb | External transactional database |
+| [components/open-orange](components/open-orange) | rivet-dev/open-orange | Existing Cloudflare Workers on your own machines |
+| [components/rivetkit-swift](components/rivetkit-swift) | rivet-dev/rivetkit-swift | Swift client `RivetKitClient` |
+| [components/deploy-action](components/deploy-action) | rivet-dev/deploy-action | GitHub Action for Rivet v3 cluster deploys |
+| [components/preview-namespace-action](components/preview-namespace-action) | rivet-dev/preview-namespace-action | Vercel preview namespaces |
+| [components/deploy-to-bucket](components/deploy-to-bucket) | rivet-dev/deploy-to-bucket | Static sites on a dedicated R2 bucket |
 
 Each directory has `UPSTREAM.md` with the origin URL and the commit that was imported. Commit SHAs are recorded there after the import.
 
@@ -72,17 +78,17 @@ Local development uses the control plane embedded in `registry.start()`. No clou
 | One machine | [docs/stacks/local.md](docs/stacks/local.md) |
 | Cloud, BYOC, workers | [docs/stacks/production.md](docs/stacks/production.md) |
 
-## Recommended additions
+## Included additions
 
-These were not separate `lifsys/*` repositories in the import set. Add them when the system needs them.
+These sit next to the original eight components.
 
-| Addition | Why |
-| --- | --- |
-| OpenOrange (`rivet-dev/open-orange`) | Run an existing Cloudflare Worker on your own cloud without a rewrite. New programs should still be actors. |
-| `rivetkit-swift` | Apple clients. The server stays in this repo. |
-| Deploy helpers (`deploy-action`, `preview-namespace-action`, `deploy-to-bucket`) | Preview namespaces and static deploys. They are not the runtime. |
-| OpenTelemetry collector | Actors and workflows emit OTel. Run a collector beside the worker pool. |
-| A private bucket per environment | Object storage is the durable tier under actor SQLite. Dev, preview, and prod buckets stay separate. |
+| Addition | Where | Why |
+| --- | --- | --- |
+| OpenOrange | [components/open-orange](components/open-orange) | Run an existing Cloudflare Worker on your own cloud. New programs should still be actors. |
+| Swift client | [components/rivetkit-swift](components/rivetkit-swift) | Apple clients. The server stays in `components/rivet`. |
+| Deploy helpers | [components/deploy-action](components/deploy-action), [components/preview-namespace-action](components/preview-namespace-action), [components/deploy-to-bucket](components/deploy-to-bucket) | Cluster deploys, preview namespaces, and static sites. They are not the runtime. |
+| OpenTelemetry collector | [examples/otel-collector](examples/otel-collector) and [docs/integration/observability.md](docs/integration/observability.md) | Run a collector beside the worker pool. |
+| A bucket per environment | [docs/integration/object-storage.md](docs/integration/object-storage.md) | Dev, preview, and prod each get their own `object_storage.primary` bucket. |
 
 ## License
 

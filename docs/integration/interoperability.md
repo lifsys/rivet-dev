@@ -21,7 +21,7 @@ Store keys. A keyed actor's id changes in a Rivet 2 to 3 migration. The note at 
 
 ## Clients and actors
 
-`components/rivet` owns `rivetkit`, the control plane sources under `engine/`, the Rust crates under `rivetkit-rust/`, and the Python client under `rivetkit-python/client`. `components/rivetkit-swift` owns `RivetKitClient`.
+`components/rivet` owns `rivetkit`, the control plane sources under `engine/`, the Rust crates under `rivetkit-rust/`, and the Python client under `rivetkit-python/client`. `components/rivetkit-swift` is the Swift Package Manager mirror and owns the package product `RivetKitClient`. `components/rivet/rivetkit-swift` is the copy that shipped inside the orchestrator. Those two trees are different commits. The note in `components/rivetkit-swift/UPSTREAM.md` says which one to edit.
 
 Application code defines actors with `actor()` and `setup()`, then serves them with `registry.start()`. Callers use `createClient` from `rivetkit/client` and `getOrCreate(key)`. The key is a string or an array of strings. The same key is the address from `@rivetkit/react`, `@rivetkit/effect`, the Rust `rivetkit` crate, `RivetKitClient`, and the Python client. Those clients meet at the gateway. They do not share memory.
 

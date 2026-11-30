@@ -4,7 +4,7 @@ This monorepo collects Lifsys checkouts of Rivet-related projects and Foundation
 
 ## Imported trees
 
-Each directory under `components/` is a copy of a `lifsys` GitHub repository at the commit named in that directory's `UPSTREAM.md`. The `.git` directory of the source checkout was not imported. Those eight repositories were archived on 2026-11-29. Their earlier git history stays in the archived GitHub repositories. This monorepo copied the default-branch tip of each one and starts its own history with that import.
+Each directory under `components/` is a copy of one GitHub repository at the commit named in that directory's `UPSTREAM.md`. The `.git` directory of the source checkout was not imported. The eight `lifsys` repositories were archived on 2026-11-29. Their earlier git history stays in the archived GitHub repositories. The five `rivet-dev` repositories added on 2026-11-30 stay public upstream. This monorepo copied a branch tip of each one and keeps a single history.
 
 | Component | Origin |
 | --- | --- |
@@ -16,8 +16,13 @@ Each directory under `components/` is a copy of a `lifsys` GitHub repository at 
 | rivet-durable-streams | https://github.com/lifsys/rivet-durable-streams.git |
 | skills | https://github.com/lifsys/skills.git |
 | foundationdb | https://github.com/lifsys/foundationdb.git |
+| open-orange | https://github.com/rivet-dev/open-orange.git |
+| rivetkit-swift | https://github.com/rivet-dev/rivetkit-swift.git |
+| deploy-action | https://github.com/rivet-dev/deploy-action.git |
+| deploy-to-bucket | https://github.com/rivet-dev/deploy-to-bucket.git |
+| preview-namespace-action | https://github.com/rivet-dev/preview-namespace-action.git |
 
-Those Lifsys repositories are forks of the public projects. Rivet product source is Apache-2.0 unless the component `LICENSE` says otherwise. FoundationDB is Apache-2.0. Keep each `LICENSE` and any `NOTICE` that shipped with the component.
+The first eight rows are Lifsys forks of the public projects. They were archived on 2026-11-29. The last five rows were copied from `rivet-dev` on 2026-11-30. They were not archived. Rivet product source is Apache-2.0 unless the component `LICENSE` says otherwise. FoundationDB is Apache-2.0. OpenOrange is Apache-2.0. `deploy-to-bucket` is MIT. `deploy-action`, `preview-namespace-action`, and `rivetkit-swift` shipped without a `LICENSE` file in the imported commit. Keep each `LICENSE` and any `NOTICE` that shipped with the component.
 
 ## Handbook
 
@@ -25,8 +30,8 @@ Those Lifsys repositories are forks of the public projects. Rivet product source
 
 ## Original documents
 
-Files written for this monorepo under `docs/architecture/`, `docs/integration/`, `docs/stacks/`, `docs/templates/`, `examples/composed-agent/`, `README.md`, and `AGENTS.md` are Lifsys documents about how to compose the imported trees. They are not Rivet's published manual. Where they describe upstream behavior, the component source and `docs/knowledge/` are the evidence.
+Files written for this monorepo under `docs/architecture/`, `docs/integration/`, `docs/stacks/`, `docs/templates/`, `examples/composed-agent/`, `examples/otel-collector/`, `README.md`, and `AGENTS.md` are Lifsys documents about how to compose the imported trees. They are not Rivet's published manual. Where they describe upstream behavior, the component source and `docs/knowledge/` are the evidence.
 
 ## Not included on purpose
 
-OpenOrange, the Swift client, and the deploy helper repositories were not part of the requested import. They are named in the root README as recommended additions. The Rust engine was not rewritten. The missing self-host compose path was not fabricated.
+The Rust engine was not rewritten. The missing self-host compose path was not fabricated. The example collector prints spans. It is not a hosted metrics backend. `clickhouse-promql-otel-adapter` was not imported.

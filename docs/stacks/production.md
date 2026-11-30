@@ -65,7 +65,7 @@ You can run actor workers on Cloud compute or on your own machines. Cloud comput
 
 Published pages are `https://rivet.dev/docs/deploy/cloud` and `https://rivet.dev/docs/deploy/cloud/compute`.
 
-Preview deployments on Vercel can take a namespace per preview from `components/preview-namespace-action`. That action creates a namespace. It does not replace the public and private token split.
+Preview deployments on Vercel can take a namespace per preview from `components/preview-namespace-action`. That action creates a namespace. It does not replace the public and private token split, and it does not create a bucket. Dev, preview, and prod still use separate buckets, as [object-storage.md](../integration/object-storage.md) specifies. Worker traces go to the collector in [examples/otel-collector](../../examples/otel-collector).
 
 ## Bring your own cloud
 

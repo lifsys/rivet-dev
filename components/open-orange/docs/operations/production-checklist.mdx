@@ -1,0 +1,87 @@
+---
+title: Production checklist
+description: The few things to check before an OpenOrange app serves production traffic.
+---
+
+# Production checklist
+
+Check these before your app serves production traffic. Rivet's own checklists cover the rest.
+
+## Quickstart
+
+<Steps>
+
+<Step title="Lock down tokens and secrets">
+
+CI deploys with a cluster token in `RIVET_CLOUD_TOKEN` that has only the scopes it needs. See
+[Sign in](../deploy#sign-in). Pass secrets with `--secrets-file` or `--secret`, never in `vars`,
+which are part of the image.
+
+</Step>
+
+<Step title="Run at least two nodes">
+
+Objects then have a runner to wake on during a rollout.
+
+```sh
+$ orange deploy --node-count 2
+```
+
+</Step>
+
+<Step title="Turn on monitoring">
+
+Send traces, metrics, and logs to your tools. See [OpenTelemetry and Prometheus](./monitoring).
+
+</Step>
+
+<Step title="Note each build ID">
+
+`orange deploy` prints the ID of the build it rolls out. Note it, so you can roll back to it if
+a later deploy goes wrong. This rolls out that build again and builds nothing:
+
+```sh
+$ orange deploy --cluster <cluster> --pool <pool> --build <build-id>
+```
+
+</Step>
+
+</Steps>
+
+## Self-host
+
+Pass `RIVET_ENDPOINT` as a secret, raise `RIVET_NODE_VERSION` on every deploy, and upgrade the
+Rivet Engine before OpenOrange.
+
+## Learn more
+
+- [Rivet Actors production checklist](https://rivet.dev/actors/docs/production-checklist/)
+- [Self-hosted runners production checklist](https://rivet.dev/docs/deploy/self-host/nodes/production-checklist/)
+- [Versions and upgrades](https://rivet.dev/docs/versions/)
+
+<AiContext summary="Why each check matters, and the rest of the list">
+
+#### Tokens and secrets
+
+- Run OpenOrange in a Rivet namespace of its own, so tokens for your other apps do not reach its
+  Durable Objects. See [Who can call an object](../modules/durable-objects#who-can-call-an-object).
+- A self-hosted Engine needs token issuance on. OpenOrange calls its actors with tokens that it
+  issues, and without issuance the calls fail with `ActorTokenError`.
+- Self-hosted, `RIVET_ENDPOINT` holds a token, which is why it goes to the container as a secret.
+
+#### Scaling
+
+- Pick the size of the pool's nodes with `--machine-type`.
+- WebSocket clients reconnect after a random wait when a socket closes with `1012`. A deploy
+  closes the sockets of each runner it replaces. See
+  [Runner churn closes the sockets](../modules/durable-objects#runner-churn-closes-the-sockets).
+
+#### Self-hosted runners
+
+- Each deploy sets `RIVET_NODE_VERSION` to a higher number than the last one, so new and waking
+  objects start only on the new runners. Without it, RivetKit logs an error at startup. Rivet
+  Cloud sets it for you.
+- Upgrade the Rivet Engine before you upgrade OpenOrange. A new OpenOrange can bring a new
+  RivetKit, which can need a newer Engine.
+
+</AiContext>

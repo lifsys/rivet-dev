@@ -1,0 +1,40 @@
+name: Website
+on:
+    push:
+        branches: [main]
+    pull_request:
+        types: [opened, synchronize, reopened]
+permissions:
+    contents: read
+    pull-requests: write
+# Match website-cleanup.yml so cleanup waits for active uploads.
+concurrency:
+    group: website-r2-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: false
+jobs:
+    website:
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 10.13.1
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+            - name: Build website
+              run: pnpm install --frozen-lockfile && pnpm build
+            - name: Publish website
+              uses: rivet-dev/deploy-to-bucket@main
+              with:
+                  access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
+                  secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+                  account-id: ${{ vars.R2_ACCOUNT_ID }}
+                  bucket: ${{ vars.R2_BUCKET }}
+                  domain: ${{ vars.WEBSITE_DOMAIN }}
+                  preview-domain: ${{ vars.WEBSITE_PREVIEW_DOMAIN }}
+                  directory: dist
