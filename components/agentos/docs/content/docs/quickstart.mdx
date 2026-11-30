@@ -1,0 +1,65 @@
+---
+title: "Quickstart (Library)"
+description: "Run agentOS VMs directly inside a Node.js application with @rivet-dev/agentos."
+skill: true
+---
+
+Use agentOS as a library from your Node.js process. The library starts a local
+sidecar that owns each VM. To create
+durable VMs by ID and control them over HTTP instead, see the
+[hosted quickstart](/agentos/docs/quickstart-hosted).
+
+## Which one should I use?
+
+|  | [Library](/agentos/docs/quickstart) | [Hosted](/agentos/docs/quickstart-hosted) |
+|---|---|---|
+| **Runs** | In a local sidecar started by your process | Durable instance on Rivet Cloud or [self-hosted](/agentos/docs/self-hosting) |
+| **Lifecycle** | Runs until `dispose()` or process exit | Sleeps when idle unless a process is running |
+| **Package** | `@rivet-dev/agentos` | `@rivet-dev/agentos` or plain HTTP |
+| **Clients** | Your backend | Your backend, or browsers with a scoped JWT |
+| **Preview URLs** | None | Expiring preview URLs |
+
+## Create a VM
+
+<Steps>
+<Step title="Install the library">
+
+```bash
+npm install @rivet-dev/agentos
+```
+
+</Step>
+<Step title="Create a VM and use it">
+
+<CodeSnippet file="examples/embedded/quickstart.ts" />
+
+The VM runs until `dispose()` is called or your process exits.
+
+</Step>
+<Step title="Configure the VM">
+
+The filesystem is in memory by default. Pass options to `AgentOs.create()` to
+persist it, attach other filesystems, and lock the VM down.
+
+<CodeSnippet file="examples/embedded/quickstart-configure.ts" />
+
+See [Filesystem](/agentos/docs/filesystem),
+[Persistence](/agentos/docs/persistence),
+[Permissions](/agentos/docs/permissions), and
+[Resource Limits](/agentos/docs/resource-limits).
+
+</Step>
+</Steps>
+
+## Next steps
+
+- Expose your own functions to guest code with
+  [host functions](/agentos/docs/host-functions).
+- Install tools from the [software registry](/agentos/docs/software).
+- Run servers and send them requests with
+  [Networking & Previews](/agentos/docs/networking).
+
+## Embedded API
+
+The checked example above uses `AgentOs.create()`, the embedded VM API.
+Read more in the [embedded API quickstart](/agentos/docs/quickstart-embedded).

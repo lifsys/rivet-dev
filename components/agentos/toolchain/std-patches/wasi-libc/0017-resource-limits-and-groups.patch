@@ -1,0 +1,204 @@
+Expose resource limits and supplementary groups in the agentOS WASI sysroot.
+
+GNU Wget's configure script and source expect getgroups(2) and getrlimit(2).
+The patched sysroot reports runtime-enforced resource limits, one effective
+supplementary group, and deterministic values for unenforced resources.
+Host-managed limits are routed to the runtime so mutable per-process soft and
+hard limits are inherited and enforced across execution.
+
+diff --git a/libc-bottom-half/sources/host_resource_user.c b/libc-bottom-half/sources/host_resource_user.c
+new file mode 100644
+index 0000000..8d91a2f
+--- /dev/null
++++ b/libc-bottom-half/sources/host_resource_user.c
+@@ -0,0 +1,155 @@
++// Process resource and group compatibility for agentOS WASI commands.
++
++#include <errno.h>
++#include <stdint.h>
++#include <string.h>
++#include <sys/resource.h>
++#include <unistd.h>
++#include <wasi/api.h>
++
++__attribute__((import_module("host_process"), import_name("proc_getrlimit")))
++__wasi_errno_t host_proc_getrlimit(uint32_t resource, uint64_t *soft,
++                                   uint64_t *hard);
++__attribute__((import_module("host_process"), import_name("proc_setrlimit")))
++__wasi_errno_t host_proc_setrlimit(uint32_t resource, uint64_t soft,
++                                   uint64_t hard);
++
++static int is_known_rlimit_resource(int resource) {
++    return resource >= 0 && resource < RLIMIT_NLIMITS;
++}
++
++static int is_host_managed_rlimit_resource(int resource) {
++    switch (resource) {
++        case RLIMIT_CPU:
++        case RLIMIT_FSIZE:
++        case RLIMIT_DATA:
++        case RLIMIT_STACK:
++        case RLIMIT_CORE:
++#ifdef RLIMIT_RSS
++        case RLIMIT_RSS:
++#endif
++#ifdef RLIMIT_NPROC
++        case RLIMIT_NPROC:
++#endif
++        case RLIMIT_NOFILE:
++#ifdef RLIMIT_MEMLOCK
++        case RLIMIT_MEMLOCK:
++#endif
++#ifdef RLIMIT_AS
++        case RLIMIT_AS:
++#endif
++            return 1;
++        default:
++            return 0;
++    }
++}
++
++static rlim_t default_limit_for(int resource) {
++    switch (resource) {
++#ifdef RLIMIT_MEMLOCK
++        case RLIMIT_MEMLOCK:
++            /* Match the common Linux container default and keep it bounded. */
++            return 8 * 1024 * 1024;
++#endif
++        case RLIMIT_CPU:
++        case RLIMIT_FSIZE:
++        case RLIMIT_DATA:
++        case RLIMIT_STACK:
++        case RLIMIT_CORE:
++#ifdef RLIMIT_RSS
++        case RLIMIT_RSS:
++#endif
++#ifdef RLIMIT_NPROC
++        case RLIMIT_NPROC:
++#endif
++#ifdef RLIMIT_AS
++        case RLIMIT_AS:
++#endif
++        case RLIMIT_LOCKS:
++        case RLIMIT_SIGPENDING:
++        case RLIMIT_MSGQUEUE:
++        case RLIMIT_NICE:
++        case RLIMIT_RTPRIO:
++        case RLIMIT_RTTIME:
++            return RLIM_INFINITY;
++        default:
++            return 0;
++    }
++}
++
++#ifdef AGENTOS_WASI_LIBC_LEGACY_USER_SHIMS
++int getgroups(int size, gid_t list[]) {
++    if (size < 0) {
++        errno = EINVAL;
++        return -1;
++    }
++
++    if (size == 0) {
++        return 1;
++    }
++
++    if (list == NULL) {
++        errno = EFAULT;
++        return -1;
++    }
++
++    list[0] = getgid();
++    return 1;
++}
++#endif
++
++int getrlimit(int resource, struct rlimit *rlim) {
++    uint64_t soft, hard;
++    __wasi_errno_t error;
++
++    if (rlim == NULL) {
++        errno = EFAULT;
++        return -1;
++    }
++    if (!is_known_rlimit_resource(resource)) {
++        errno = EINVAL;
++        return -1;
++    }
++    if (is_host_managed_rlimit_resource(resource)) {
++        error = host_proc_getrlimit((uint32_t)resource, &soft, &hard);
++        if (error != __WASI_ERRNO_SUCCESS) {
++            errno = error;
++            return -1;
++        }
++        rlim->rlim_cur = (rlim_t)soft;
++        rlim->rlim_max = (rlim_t)hard;
++        return 0;
++    }
++    rlim->rlim_cur = default_limit_for(resource);
++    rlim->rlim_max = default_limit_for(resource);
++    return 0;
++}
++
++int setrlimit(int resource, const struct rlimit *rlim) {
++    __wasi_errno_t error;
++
++    if (rlim == NULL) {
++        errno = EFAULT;
++        return -1;
++    }
++    if (!is_known_rlimit_resource(resource)) {
++        errno = EINVAL;
++        return -1;
++    }
++    if (rlim->rlim_cur > rlim->rlim_max) {
++        errno = EINVAL;
++        return -1;
++    }
++
++    if (!is_host_managed_rlimit_resource(resource)) {
++        errno = ENOTSUP;
++        return -1;
++    }
++    error = host_proc_setrlimit((uint32_t)resource,
++        (uint64_t)rlim->rlim_cur, (uint64_t)rlim->rlim_max);
++    if (error != __WASI_ERRNO_SUCCESS) {
++        errno = error;
++        return -1;
++    }
++    return 0;
++}
+diff --git a/libc-top-half/musl/include/sys/resource.h b/libc-top-half/musl/include/sys/resource.h
+index d1fb724..deddb7f 100644
+--- a/libc-top-half/musl/include/sys/resource.h
++++ b/libc-top-half/musl/include/sys/resource.h
+@@ -1,4 +1,4 @@
+-#ifndef _WASI_EMULATED_PROCESS_CLOCKS
++#if !defined(_WASI_EMULATED_PROCESS_CLOCKS) && defined(__wasilibc_unmodified_upstream)
+ #error WASI lacks process-associated clocks; to enable emulation of the `getrusage` function using \
+ the wall clock, which isn't sensitive to whether the program is running or suspended, \
+ compile with -D_WASI_EMULATED_PROCESS_CLOCKS and link with -lwasi-emulated-process-clocks
+@@ -21,7 +21,7 @@ extern "C" {
+ 
+ #include <bits/alltypes.h>
+ #include <bits/resource.h>
+ 
+-#ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
++#if 1 /* agentOS exposes POSIX resource-limit declarations in patched WASI. */
+ typedef unsigned long long rlim_t;
+ 
+ struct rlimit {
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index cb62f56..4d858a6 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -173,8 +173,8 @@ uid_t getuid(void);
+ uid_t geteuid(void);
+ gid_t getgid(void);
+ gid_t getegid(void);
++int getgroups(int, gid_t []);
+ 
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no setuid etc. */
+-int getgroups(int, gid_t []);
+ int setuid(uid_t);
+ int seteuid(uid_t);
+ int setgid(gid_t);

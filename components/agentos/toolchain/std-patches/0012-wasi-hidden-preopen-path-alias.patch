@@ -1,0 +1,40 @@
+Resolve Rust std's supplemental pathname metadata from the process cwd.
+
+Rust std supplements WASI filestat with AgentOS' host_fs.path_mode import. That
+extension receives the application's original absolute or cwd-relative path,
+not wasi-libc's capability-relative path. Use AgentOS' cwd sentinel so fd 3
+cannot redirect the lookup and relative paths keep normal POSIX semantics.
+
+--- a/library/std/src/sys/fs/unix.rs
++++ b/library/std/src/sys/fs/unix.rs
+@@ -105,6 +105,8 @@ mod host_fs {
+     }
+ }
+ 
++#[cfg(target_os = "wasi")]
++const AGENTOS_CWD_FD: u32 = u32::MAX;
+ #[cfg(target_os = "wasi")]
+ use crate::os::wasi::prelude::*;
+ use crate::path::{Path, PathBuf};
+@@ -2184,7 +2186,9 @@ pub fn stat(p: &CStr) -> io::Result<FileAttr> {
+     #[cfg(target_os = "wasi")]
+     {
+         let bytes = p.to_bytes();
+-        let mode = unsafe { host_fs::path_mode(3, bytes.as_ptr(), bytes.len() as u32, 1) };
++        let mode = unsafe {
++            host_fs::path_mode(AGENTOS_CWD_FD, bytes.as_ptr(), bytes.len() as u32, 1)
++        };
+         if mode != 0 { stat.st_mode = mode as libc::mode_t; }
+     }
+     Ok(FileAttr::from_stat64(stat))
+@@ -2207,7 +2211,9 @@ pub fn lstat(p: &CStr) -> io::Result<FileAttr> {
+     #[cfg(target_os = "wasi")]
+     {
+         let bytes = p.to_bytes();
+-        let mode = unsafe { host_fs::path_mode(3, bytes.as_ptr(), bytes.len() as u32, 0) };
++        let mode = unsafe {
++            host_fs::path_mode(AGENTOS_CWD_FD, bytes.as_ptr(), bytes.len() as u32, 0)
++        };
+         if mode != 0 { stat.st_mode = mode as libc::mode_t; }
+     }
+     Ok(FileAttr::from_stat64(stat))

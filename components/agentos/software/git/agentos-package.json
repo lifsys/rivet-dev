@@ -1,0 +1,27 @@
+{
+	"commands": [
+		"git",
+		"git-remote-http"
+	],
+	"aliases": {
+		"git-remote-https": "git-remote-http",
+		"git-upload-pack": "git",
+		"git-receive-pack": "git",
+		"git-upload-archive": "git"
+	},
+	"provides": {
+		"files": [
+			{
+				"source": "share/git-core/templates",
+				"target": "/opt/agentos/share/git-core/templates"
+			}
+		]
+	},
+	"registry": {
+		"title": "git",
+		"description": "Upstream Git version control for agentOS VMs.",
+		"priority": 90,
+		"image": "/images/registry/git.svg",
+		"category": "developer-tools"
+	}
+}

@@ -1,0 +1,49 @@
+---
+title: "Filesystem"
+description: "Read and write VM files and configure safe durable filesystems."
+---
+
+The generated actor client exposes file operations under `filesystem`.
+`filesystem.stat` and `filesystem.readdirRecursive` report file lengths as
+`sizeBytes`.
+
+<CodeSnippet file="examples/hosted/filesystem.ts" />
+
+## Mounts
+
+The actor's filesystem configuration is a closed registry. By default, each VM
+uses an ephemeral in-memory overlay over the bundled base image. Its writes
+survive for that VM's lifetime but are discarded when the VM is replaced. Use
+an `actor-sqlite` root or mount when files must survive VM replacement. Unknown
+backends, JavaScript VFS objects, callbacks, and host paths are rejected.
+
+The runtime creates missing standard POSIX directories before sealing a read-only
+root. Existing files, symlinks, and directory metadata are preserved. TypeScript
+and Rust use the same directory defaults. Native host roots keep their existing
+layout.
+
+<CodeSnippet file="examples/hosted/quickstart.ts" region="quickstart" />
+
+Host-directory, S3, Google Drive, and custom plugins remain available only in
+trusted embedded Core:
+
+<CodeSnippet file="examples/embedded/mounts.ts" />
+
+Failures from embedded JavaScript filesystem mount callbacks retain a POSIX error
+code. Guest write errors also expose `errno`, `syscall`, and `path`. `existsSync`
+returns `false` on a backend failure, as in Node.js; a non-missing-file callback
+failure or invalid `exists` response is reported through the sidecar's configured
+logging sink with `ERR_AGENTOS_MOUNT_EXISTS`.
+
+`O_TMPFILE` works on the default in-memory root filesystem. Custom writable
+mounts can return `EOPNOTSUPP`; use an exclusive named temporary file when a
+mount does not support anonymous files.
+
+Large-file streaming is a follow-up. Current actions enforce bounded payloads
+and fail with a typed limit error.
+
+## Embedded API
+
+Embedded Core uses the same in-memory root filesystem and accepts trusted custom
+mounts. Use `vm.filesystem.readFileRange(path, offset, length)` (Rust: `read_file_range`) for bounded positional reads without loading the entire file. Each call retains the kernel’s `limits.resources.maxPreadBytes` safeguard. Read more in the
+[embedded API quickstart](/agentos/docs/quickstart-embedded).
