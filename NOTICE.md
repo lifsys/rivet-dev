@@ -4,7 +4,7 @@ This monorepo collects Lifsys checkouts of Rivet-related projects and Foundation
 
 ## Imported trees
 
-Each directory under `components/` is a copy of a `lifsys` GitHub repository at the commit named in that directory's `UPSTREAM.md`. The `.git` directory of the source checkout was not imported. History of those repositories stays in git on GitHub until those repositories are archived. This monorepo's own git history starts with the import.
+Each directory under `components/` is a copy of a `lifsys` GitHub repository at the commit named in that directory's `UPSTREAM.md`. The `.git` directory of the source checkout was not imported. Those eight repositories were archived on 2026-11-29. Their earlier git history stays in the archived GitHub repositories. This monorepo copied the default-branch tip of each one and starts its own history with that import.
 
 | Component | Origin |
 | --- | --- |
