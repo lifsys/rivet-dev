@@ -9,6 +9,7 @@ This is a Lifsys working tree. The imported directories in `components/` came fr
 | If you are | Open |
 | --- | --- |
 | A coding agent about to change this repo | [AGENTS.md](AGENTS.md) |
+| Developing actor features or using Jev primitives inside actors | [Actors: features and development](docs/architecture/actors.md) and [Jev actor feature SDK](apps/actor-features/README.md) |
 | Choosing which product owns a feature | [docs/knowledge/library/when-to-use.md](docs/knowledge/library/when-to-use.md) |
 | Looking at the runtime and the drawings | [docs/architecture/system.md](docs/architecture/system.md) and [docs/architecture/drawings.md](docs/architecture/drawings.md) |
 | Wiring two systems together | [docs/integration/interoperability.md](docs/integration/interoperability.md) |

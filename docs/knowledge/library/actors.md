@@ -1,5 +1,7 @@
 # Actors
 
+For the current monorepo source map, developing actor features, applying the Jev primitives SDK, and composing judgment and canonical indexes inside actors, start with [Actors: features and development](../../architecture/actors.md). That page also covers workflows, RLM, and RSI. The chapter below remains the imported manual index; [WHERE.md](../WHERE.md) explains its snapshot paths.
+
 Actors are the product. The published manual is [site/actors/docs.md](../site/actors/docs.md) and the 54 pages under [site/actors/docs](../site/actors/docs). The source MDX is [repos/rivet/docs/actors](../repos/rivet/docs/actors). This chapter is the map of that manual and of the examples that implement it. Open the linked page for the full API.
 
 Install with `rivetkit`. The CLI is `npx @rivetkit/cli`. A coding agent can be pointed at the skills pack with `npx skills add rivet-dev/skills`. The skill page is [site/docs/skill.md](../site/docs/skill.md).
