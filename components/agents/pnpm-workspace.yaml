@@ -1,0 +1,16 @@
+# Root workspace. Sandbox Agent keeps its own pnpm workspace in sandbox-agent/
+# because its Dockerfiles build from that directory as the context root.
+packages:
+  - packages/*
+  - packages/pi/tests/published-0.5.5
+  - examples/*
+  - scripts/release
+  - scripts/pipboy
+
+allowBuilds:
+  '@google/genai': false
+  better-sqlite3: false
+  cbor-extract: false
+  esbuild: true
+  lefthook: true
+  protobufjs: false
