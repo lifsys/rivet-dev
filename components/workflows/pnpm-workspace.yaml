@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - examples/*
+
+onlyBuiltDependencies:
+  - '@biomejs/biome'
+  - cbor-extract
+  - esbuild
