@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.cluster
+fdb.cluster
+node_modules/
+target/
+dist/
+.turbo/
+.next/
+*.log
+components/*/.git

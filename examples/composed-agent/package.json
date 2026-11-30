@@ -1,0 +1,9 @@
+{
+  "name": "@lifsys/composed-agent",
+  "private": true,
+  "type": "module",
+  "description": "Composition sketch of a Rivet assistant actor. Copy it into an application package. It does not call a model.",
+  "dependencies": {
+    "rivetkit": "*"
+  }
+}
