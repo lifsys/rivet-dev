@@ -36,7 +36,8 @@ use crate::ApiError;
 const CREATE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How long before an actor fork's deadline its last read of the forked actor starts, so the
-/// read answers before the deadline does.
+/// read answers before the deadline does. `pegboard.actor_fork_wait_ms` is validated against
+/// `CREATE_TIMEOUT` less this margin; change its bound with either constant.
 const FORK_LAST_READ_MARGIN: Duration = Duration::from_secs(2);
 
 /// Entries per actor listing page.
@@ -1447,8 +1448,9 @@ pub struct ForkActorRequest {
 /// pool, whose database is a Depot fork of the source's latest committed version, and starts it.
 /// Answers once the database fork finished. A key held by any live actor, including an earlier
 /// fork of the same source, answers `actor.duplicate_key`: forks are not idempotent. When the
-/// request's deadline passes after the new actor was created, the fork goes on and the request
-/// answers `actor.fork_pending` with the new actor's id, which the caller reads later.
+/// request's deadline, or `pegboard.actor_fork_wait_ms` once the create landed, passes while the
+/// fork runs, the fork goes on and the request answers `actor.fork_pending` with the new actor's
+/// id, which the caller reads later.
 pub async fn fork_actor(
 	State(ctx): State<EngineContext>,
 	Extension(waits): Extension<Arc<pegboard_gateway::start_waits::StartWaits>>,
@@ -1652,13 +1654,19 @@ async fn fork_actor_inner(
 	// retries, so the request wakes when the forked actor's fork finishes, whether or not a node
 	// can start it yet, or on its destroy, which follows a failed one, instead of reading it over
 	// and over. A process at its capacity of waits reads the actor again just short of the
-	// deadline.
-	let mut wait = waits
-		.join(pegboard_gateway::start_waits::WaitKey {
-			group: namespace.group_id(),
-			actor_id,
-		})
-		.await;
+	// deadline. A request configured not to wait after the create registers none.
+	let fork_wait_ms = ctx.config().pegboard().actor_fork_wait_ms;
+	let mut wait = match fork_wait_ms {
+		Some(0) => None,
+		_ => {
+			waits
+				.join(pegboard_gateway::start_waits::WaitKey {
+					group: namespace.group_id(),
+					actor_id,
+				})
+				.await
+		}
+	};
 	let waiter = match &wait {
 		Some(guard) => Some(wire::StartWaiter {
 			worker_id: ctx.ups()?.worker_id().as_bytes().to_vec().into(),
@@ -1729,6 +1737,13 @@ async fn fork_actor_inner(
 			}
 			created = true;
 
+			let read_by = match fork_wait_ms {
+				Some(ms) => fork_read_by(
+					read_by,
+					rivet_env::deadline_after(clock.as_ref(), Duration::from_millis(ms))?,
+				),
+				None => read_by,
+			};
 			let data = wait_for_fork(
 				ctx,
 				namespace.group_id(),
@@ -1753,6 +1768,12 @@ async fn fork_actor_inner(
 	}
 }
 
+/// The instant of a fork request's last read once its create landed: `read_by`, the request's
+/// own last read, or the configured wait's end if that comes first. The wait never extends it.
+fn fork_read_by(read_by: u64, wait_until: u64) -> u64 {
+	read_by.min(wait_until)
+}
+
 /// The answer of a fork whose deadline passed. Once its create landed, `actor.fork_pending`
 /// names the new actor, which keeps forking; before that, no actor of this fork exists, so it
 /// answers the create route's timeout and names none.
@@ -1773,7 +1794,8 @@ fn fork_deadline_error(created: bool, actor_id: Id) -> anyhow::Error {
 /// notifies the waiter when the fork's outcome commits and when a failed fork's destroy starts,
 /// so it is read once now and once after each notice `wait` receives. Notices are lossy: without a wait, or with
 /// no notice by `read_by`, it is read once more then, and a fork still pending at that read
-/// answers `actor.fork_pending` with the new actor's id.
+/// answers `actor.fork_pending` with the new actor's id. When `read_by` passed by the end of the
+/// first read, that read is the last one.
 async fn wait_for_fork(
 	ctx: &EngineContext,
 	group: Option<GroupId>,
@@ -1785,6 +1807,12 @@ async fn wait_for_fork(
 	let clock = ctx.env().clock();
 	if let Some(data) = read_fork(ctx, group, actor_id, fork_id).await? {
 		return Ok(data);
+	}
+	if clock.boot_ms()? >= read_by {
+		return Err(pegboard::validation::ActorForkPending {
+			actor_id: actor_id.to_string(),
+		}
+		.build());
 	}
 	loop {
 		let noticed = match wait.as_deref_mut() {
@@ -2773,4 +2801,16 @@ pub fn actor_json(
 		"destroy_ts": destroy_unix_ms,
 		"forked_from": forked_from_json(actor)?,
 	}))
+}
+
+#[cfg(test)]
+mod tests {
+	use super::fork_read_by;
+
+	#[test]
+	fn a_fork_wait_only_shortens_the_last_read() {
+		assert_eq!(fork_read_by(28_000, 1_000), 1_000);
+		assert_eq!(fork_read_by(28_000, 0), 0);
+		assert_eq!(fork_read_by(28_000, 40_000), 28_000);
+	}
 }
