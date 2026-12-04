@@ -60,6 +60,12 @@ pub struct Pegboard {
 	/// Timeout of one start notice to a waiting gateway worker. Unit is in milliseconds (default
 	/// 2000, 100..=30000).
 	pub actor_start_notice_timeout_ms: Option<u64>,
+	/// Longest time an actor fork request waits for the new actor's database fork once its
+	/// create landed, before it answers `actor.fork_pending` with the new actor's id while the
+	/// fork goes on. It only shortens the request's own 30 second deadline, whose last read is 2
+	/// seconds before it. At 0 the request reads the fork once and answers pending unless the
+	/// fork already finished. Unit is in milliseconds (default unset, 0..=28000).
+	pub actor_fork_wait_ms: Option<u64>,
 	/// Actors one gateway process waits on at once for a start notice (default 65536,
 	/// 1..=1048576). When full, a new request waits on its fallback poll alone.
 	pub gateway_start_waits_capacity: Option<usize>,
@@ -311,6 +317,9 @@ impl Pegboard {
 			}
 		}
 
+		if self.actor_fork_wait_ms.is_some_and(|ms| ms > 28_000) {
+			bail!("pegboard.actor_fork_wait_ms must be in 0..=28000");
+		}
 		if !(1..=1024).contains(&self.actor_start_waiters_capacity()) {
 			bail!("pegboard.actor_start_waiters_capacity must be in 1..=1024");
 		}
@@ -688,5 +697,25 @@ impl CommandConcurrency {
 
 	pub fn index(&self) -> usize {
 		self.index.unwrap_or(256)
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::Pegboard;
+
+	#[test]
+	fn actor_fork_wait_stays_inside_the_fork_deadline() {
+		let validate = |ms| {
+			Pegboard {
+				actor_fork_wait_ms: ms,
+				..Default::default()
+			}
+			.validate()
+		};
+		assert!(validate(None).is_ok());
+		assert!(validate(Some(0)).is_ok());
+		assert!(validate(Some(28_000)).is_ok());
+		assert!(validate(Some(28_001)).is_err());
 	}
 }

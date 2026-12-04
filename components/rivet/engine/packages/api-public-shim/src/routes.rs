@@ -1729,6 +1729,13 @@ async fn fork_actor_inner(
 			}
 			created = true;
 
+			let read_by = match ctx.config().pegboard().actor_fork_wait_ms {
+				Some(ms) => read_by.min(rivet_env::deadline_after(
+					clock.as_ref(),
+					Duration::from_millis(ms),
+				)?),
+				None => read_by,
+			};
 			let data = wait_for_fork(
 				ctx,
 				namespace.group_id(),

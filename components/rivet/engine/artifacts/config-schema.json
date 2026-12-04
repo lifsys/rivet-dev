@@ -2162,6 +2162,15 @@
     "Pegboard": {
       "type": "object",
       "properties": {
+        "actor_fork_wait_ms": {
+          "description": "Longest time an actor fork request waits for the new actor's database fork once its create landed, before it answers `actor.fork_pending` with the new actor's id while the fork goes on. It only shortens the request's own 30 second deadline, whose last read is 2 seconds before it. At 0 the request reads the fork once and answers pending unless the fork already finished. Unit is in milliseconds (default unset, 0..=28000).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0.0
+        },
         "actor_index_buckets_per_name": {
           "description": "Hashed index bucket volumes for each namespace and actor name (default 8, 1..=256).\n\nThis is part of the index address format. Changing it on a running cluster strands existing rows in buckets that listing and destroy no longer target, so treat it as fixed per cluster.",
           "type": [
