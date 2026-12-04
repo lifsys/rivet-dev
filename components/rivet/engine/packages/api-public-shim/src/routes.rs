@@ -1808,7 +1808,7 @@ async fn wait_for_fork(
 	if let Some(data) = read_fork(ctx, group, actor_id, fork_id).await? {
 		return Ok(data);
 	}
-	if clock.observe()?.boot_ms >= read_by {
+	if clock.boot_ms()? >= read_by {
 		return Err(pegboard::validation::ActorForkPending {
 			actor_id: actor_id.to_string(),
 		}
