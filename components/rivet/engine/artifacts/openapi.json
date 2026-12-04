@@ -2715,7 +2715,7 @@
             }
           },
           "504": {
-            "description": "`actor.fork_pending`: the request's 30 second deadline passed after the new actor was created, while its database copy goes on. `metadata.actor_id` names the new actor: read it with `GET /actors/{actor_id}` later. It starts once the copy finishes, or is destroyed if the copy fails. Do not send the fork again, since forks are not idempotent.",
+            "description": "`actor.fork_pending`: the request's 30 second deadline, or a shorter wait the deployment configured with `pegboard.actor_fork_wait_ms`, passed after the new actor was created, while its database copy goes on. `metadata.actor_id` names the new actor: read it with `GET /actors/{actor_id}` later. It starts once the copy finishes, or is destroyed if the copy fails. Do not send the fork again, since forks are not idempotent.",
             "content": {
               "application/json": {
                 "schema": {
